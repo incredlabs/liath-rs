@@ -50,7 +50,7 @@ liath = { version = "0.1", features = ["server", "mcp", "python"] }
 Clone the repository and build:
 
 ```bash
-git clone https://github.com/skelf-research/liath-rs.git
+git clone https://github.com/incredlabs/liath-rs.git
 cd liath-rs
 cargo build --release
 ```

@@ -1,8 +1,10 @@
 # Liath
 
-**Programmable Memory for AI Agents**
+**The SQLite for AI agents.** Programmable memory that agents query with sandboxed Lua.
 
-Liath enables agents to write Lua code to safely query their own memory. Instead of using fixed APIs, agents generate code that runs in a sandboxed environment with structured error feedback.
+Liath enables agents to write Lua code to safely query their own memory. Instead of using fixed APIs, agents generate code that runs in a sandboxed environment with structured error feedback — with built-in embeddings, vector search, and key-value storage in a single dependency.
+
+**[Website](https://liath.incredlabs.com) · [Documentation](https://docs.incredlabs.com/liath) · [ORMDB (sibling project)](https://ormdb.incredlabs.com)**
 
 ## Installation
 
@@ -184,3 +186,11 @@ Fix this code:
 ## License
 
 MIT
+
+---
+
+**Part of the [incredlabs](https://www.incredlabs.com) data platform** — Rust-native infrastructure for AI.
+
+- **Liath** — the SQLite for AI agents · [liath.incredlabs.com](https://liath.incredlabs.com) · [Docs](https://docs.incredlabs.com/liath)
+- **ORMDB** — the database that speaks ORM natively · [ormdb.incredlabs.com](https://ormdb.incredlabs.com)
+- Website: [www.incredlabs.com](https://www.incredlabs.com) · Contact: contact@incredlabs.com

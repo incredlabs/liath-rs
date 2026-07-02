@@ -1,6 +1,13 @@
 # Liath
 
-**The SQLite for AI Agents** - Programmable memory that agents can query with code.
+**The SQLite for AI agents.** Programmable memory that agents query with sandboxed Lua — a Rust-native, embedded engine combining key-value storage, vector search, and built-in embeddings. No server, single dependency.
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Documentation](https://img.shields.io/badge/docs-online-green.svg)](https://docs.incredlabs.com/liath)
+
+**[Website](https://liath.incredlabs.com) · [Documentation](https://docs.incredlabs.com/liath) · [ORMDB (sibling project)](https://ormdb.incredlabs.com)**
+
+> This is the Rust crate. Prefer Python? Install the [`liath`](https://pypi.org/project/liath/) package with `pip install liath`.
 
 ## The Key Idea
 
@@ -199,7 +206,7 @@ liath = "0.1"
 ### As a Binary
 
 ```bash
-git clone https://github.com/nudgelang/liath-rs.git
+git clone https://github.com/incredlabs/liath-rs.git
 cd liath-rs
 cargo install --path .
 ```
@@ -419,3 +426,11 @@ liath-rs/
 ## License
 
 MIT
+
+---
+
+**Part of the [incredlabs](https://www.incredlabs.com) data platform** — Rust-native infrastructure for AI.
+
+- **Liath** — the SQLite for AI agents · [liath.incredlabs.com](https://liath.incredlabs.com) · Python package: [`pip install liath`](https://pypi.org/project/liath/)
+- **ORMDB** — the database that speaks ORM natively · [ormdb.incredlabs.com](https://ormdb.incredlabs.com) · [GitHub](https://github.com/incredlabs/ormdb)
+- Website: [www.incredlabs.com](https://www.incredlabs.com) · Contact: [contact@incredlabs.com](mailto:contact@incredlabs.com)
