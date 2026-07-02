@@ -3,8 +3,8 @@ site_description: The SQLite for AI Agents - Programmable Memory Database
 site_author: Dipankar Sarkar
 site_url: https://liath.dev
 
-repo_url: https://github.com/skelf-research/liath-rs
-repo_name: skelf-research/liath-rs
+repo_url: https://github.com/incredlabs/liath-rs
+repo_name: incredlabs/liath-rs
 
 theme:
   name: material
@@ -126,7 +126,7 @@ nav:
 extra:
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/skelf-research/liath-rs
+      link: https://github.com/incredlabs/liath-rs
   version:
     provider: mike
 

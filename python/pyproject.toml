@@ -30,9 +30,9 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/skelf-research/liath-rs"
-Repository = "https://github.com/skelf-research/liath-rs"
-Documentation = "https://github.com/skelf-research/liath-rs#readme"
+Homepage = "https://github.com/incredlabs/liath-rs"
+Repository = "https://github.com/incredlabs/liath-rs"
+Documentation = "https://github.com/incredlabs/liath-rs#readme"
 
 [tool.maturin]
 features = ["python"]
