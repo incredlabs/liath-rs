@@ -423,9 +423,17 @@ liath-rs/
 - [Lua Reference](docs/lua-reference.md) - Complete Lua API
 - [Status](docs/status.md) - Project status
 
+## Releasing
+
+1. Record changes under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md).
+2. To release, rename that section to `## [X.Y.Z] - YYYY-MM-DD` (matching `version` in `Cargo.toml`) and merge it.
+3. Tag and push: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+
+The release workflow publishes a GitHub Release with that changelog section as its notes, and fails if the section is missing.
+
 ## License
 
-MIT
+MIT. See [LICENSE](LICENSE).
 
 ---
 
