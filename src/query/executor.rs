@@ -785,6 +785,13 @@ impl QueryExecutor {
 // JSON CONVERSION HELPERS
 // ============================================================
 
+/// A table whose highest integer key is at most this is always treated as an
+/// array, however sparse.
+const SAFE_SPARSE_ARRAY_LEN: i64 = 10;
+/// Beyond `SAFE_SPARSE_ARRAY_LEN`, a table is an array only if its highest
+/// integer key is at most this many times its number of entries.
+const MAX_ARRAY_SPARSENESS: i64 = 2;
+
 fn lua_value_to_json(value: LuaValue) -> Result<serde_json::Value, LuaError> {
     match value {
         LuaValue::Nil => Ok(serde_json::Value::Null),
@@ -797,11 +804,17 @@ fn lua_value_to_json(value: LuaValue) -> Result<serde_json::Value, LuaError> {
         }
         LuaValue::String(s) => Ok(serde_json::Value::String(s.to_str()?.to_string())),
         LuaValue::Table(t) => {
-            // Check if it's an array (sequential integer keys starting from 1)
+            // Check if it's an array (positive integer keys). Sparse tables
+            // whose highest index is far beyond the number of entries (more
+            // than MAX_ARRAY_SPARSENESS times, once past a small safe size)
+            // become objects, so a table like {[1e9] = 1} can't expand into a
+            // billion-element array.
             let mut is_array = true;
             let mut max_idx = 0i64;
+            let mut count = 0i64;
             for pair in t.clone().pairs::<LuaValue, LuaValue>() {
                 let (k, _) = pair?;
+                count += 1;
                 match k {
                     LuaValue::Integer(i) if i > 0 => {
                         if i > max_idx {
@@ -815,8 +828,10 @@ fn lua_value_to_json(value: LuaValue) -> Result<serde_json::Value, LuaError> {
                 }
             }
 
-            if is_array && max_idx > 0 {
-                let mut arr = Vec::new();
+            let dense_enough = max_idx <= SAFE_SPARSE_ARRAY_LEN
+                || max_idx <= count.saturating_mul(MAX_ARRAY_SPARSENESS);
+            if is_array && max_idx > 0 && dense_enough {
+                let mut arr = Vec::with_capacity(max_idx as usize);
                 for i in 1..=max_idx {
                     let v: LuaValue = t.get(i)?;
                     arr.push(lua_value_to_json(v)?);
@@ -922,6 +937,28 @@ mod tests {
         let val = LuaValue::Table(table);
         let json = lua_value_to_json(val).unwrap();
         assert_eq!(json, serde_json::json!([10, 20, 30]));
+    }
+
+    #[test]
+    fn test_lua_value_to_json_sparse_table_becomes_object() {
+        let lua = Lua::new();
+        let table = lua.create_table().unwrap();
+        table.set(1, "a").unwrap();
+        table.set(1_000_000_000i64, "b").unwrap();
+
+        let json = lua_value_to_json(LuaValue::Table(table)).unwrap();
+        assert_eq!(json, serde_json::json!({"1": "a", "1000000000": "b"}));
+    }
+
+    #[test]
+    fn test_lua_value_to_json_small_holes_stay_array() {
+        let lua = Lua::new();
+        let table = lua.create_table().unwrap();
+        table.set(1, 10).unwrap();
+        table.set(3, 30).unwrap();
+
+        let json = lua_value_to_json(LuaValue::Table(table)).unwrap();
+        assert_eq!(json, serde_json::json!([10, null, 30]));
     }
 
     #[test]
