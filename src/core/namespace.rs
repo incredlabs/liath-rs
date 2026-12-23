@@ -38,6 +38,29 @@ impl Namespace {
     }
 }
 
+/// Maximum length of a namespace name.
+pub const MAX_NAMESPACE_NAME_LEN: usize = 64;
+
+/// Check that `name` is a valid namespace name.
+///
+/// Namespace names become directory names under the data directory, so they
+/// are limited to ASCII letters, digits, `_` and `-`, must start with a letter
+/// or digit (which also keeps them clear of internal stores such as
+/// `_metadata` and `_auth`), and are at most 64 characters.
+pub fn validate_namespace_name(name: &str) -> Result<()> {
+    let mut chars = name.chars();
+    let first_ok = chars.next().is_some_and(|c| c.is_ascii_alphanumeric());
+    let rest_ok = chars.all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
+    if !first_ok || !rest_ok || name.len() > MAX_NAMESPACE_NAME_LEN {
+        return Err(anyhow::anyhow!(
+            "Invalid namespace name '{}': use 1-{} ASCII letters, digits, '_' or '-', starting with a letter or digit",
+            name.escape_debug(),
+            MAX_NAMESPACE_NAME_LEN
+        ));
+    }
+    Ok(())
+}
+
 pub struct NamespaceManager {
     namespaces: Arc<RwLock<HashMap<String, Namespace>>>,
     data_dir: PathBuf,
@@ -71,6 +94,10 @@ impl NamespaceManager {
             let (key, value) = result?;
             let name = String::from_utf8(key)
                 .context("Invalid namespace name in metadata")?;
+            if let Err(e) = validate_namespace_name(&name) {
+                tracing::warn!("Skipping namespace from metadata: {}", e);
+                continue;
+            }
 
             let metadata: NamespaceMetadata = serde_json::from_slice(&value)
                 .context(format!("Failed to deserialize metadata for namespace '{}'", name))?;
@@ -163,6 +190,7 @@ impl NamespaceManager {
     }
 
     pub fn create_namespace(&self, name: &str, dimensions: usize, metric: MetricKind, scalar: ScalarKind) -> Result<()> {
+        validate_namespace_name(name)?;
         let mut namespaces = self.namespaces.write().unwrap();
         if namespaces.contains_key(name) {
             return Err(anyhow::anyhow!("Namespace '{}' already exists", name));
@@ -200,6 +228,7 @@ impl NamespaceManager {
     }
 
     pub fn delete_namespace(&self, name: &str) -> Result<()> {
+        validate_namespace_name(name)?;
         let mut namespaces = self.namespaces.write().unwrap();
         namespaces.remove(name)
             .ok_or_else(|| anyhow::anyhow!("Namespace '{}' not found", name))?;
@@ -207,9 +236,13 @@ impl NamespaceManager {
         // Delete metadata
         self.delete_metadata(name)?;
 
-        // Delete namespace directory
+        // Delete namespace directory. The name was validated above, so this is
+        // always a direct child of data_dir; don't follow a symlink out of it.
         let ns_dir = self.data_dir.join(name);
-        if ns_dir.exists() {
+        if ns_dir.is_symlink() {
+            std::fs::remove_file(&ns_dir)
+                .context(format!("Failed to remove namespace link '{}'", name))?;
+        } else if ns_dir.exists() {
             std::fs::remove_dir_all(&ns_dir)
                 .context(format!("Failed to delete namespace directory '{}'", name))?;
         }
@@ -289,6 +322,34 @@ mod tests {
 
         // Try to delete a non-existent namespace
         assert!(manager.delete_namespace("nonexistent").is_err());
+    }
+
+    #[test]
+    fn test_namespace_name_validation() {
+        for ok in ["default", "test1", "my-ns_2", "A"] {
+            assert!(validate_namespace_name(ok).is_ok(), "{ok} should be valid");
+        }
+        let too_long = "a".repeat(MAX_NAMESPACE_NAME_LEN + 1);
+        for bad in ["", "..", ".", "../x", "a/b", "a\\b", "/abs", "_metadata", "_auth", "-x", "a b", "ns\n", too_long.as_str()] {
+            assert!(validate_namespace_name(bad).is_err(), "{bad:?} should be invalid");
+        }
+    }
+
+    #[test]
+    fn test_create_and_delete_reject_unsafe_names() {
+        let temp_dir = TempDir::new().unwrap();
+        let data_path = temp_dir.path().join("data");
+        let outside = temp_dir.path().join("outside");
+        std::fs::create_dir_all(&outside).unwrap();
+        std::fs::write(outside.join("keep.txt"), b"x").unwrap();
+
+        let manager = NamespaceManager::new(data_path.clone()).unwrap();
+        assert!(manager.create_namespace("../outside", 4, MetricKind::Cos, ScalarKind::F32).is_err());
+        assert!(manager.create_namespace("_metadata", 4, MetricKind::Cos, ScalarKind::F32).is_err());
+        assert!(manager.delete_namespace("../outside").is_err());
+        assert!(manager.delete_namespace("..").is_err());
+        assert!(outside.join("keep.txt").exists());
+        assert!(data_path.join("_metadata").exists());
     }
 
     #[test]
